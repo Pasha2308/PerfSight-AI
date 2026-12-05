@@ -157,6 +157,9 @@ export const getAIQARun = (runId: string) =>
 export const resumeAIQARun = (runId: string, values: Record<string, string>) =>
   API.post(`/api/ai-qa/runs/${runId}/resume`, { values }, { timeout: 15000 }).then(r => r.data);
 
+export const stopAIQARun = (runId: string) =>
+  API.post(`/api/ai-qa/runs/${runId}/stop`, {}, { timeout: 15000 }).then(r => r.data);
+
 // ─── LLM Config Test ─────────────────────────────────────────────
 
 export const testLLMConnection = (provider: string, model: string) =>

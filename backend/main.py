@@ -22,7 +22,7 @@ from agents.import_agent import analyze_jtl_file, analyze_k6_json, analyze_csv_r
 from db.database import create_user, get_user_by_email
 from auth import get_password_hash, verify_password, create_access_token
 from browser_qa import ARTIFACTS_DIR, load_report, run_browser_qa
-from browser_agent import ARTIFACTS_DIR as AI_QA_ARTIFACTS_DIR, get_run as get_ai_qa_run, resume_run as resume_ai_qa_run, start_run as start_ai_qa_run
+from browser_agent import ARTIFACTS_DIR as AI_QA_ARTIFACTS_DIR, get_run as get_ai_qa_run, resume_run as resume_ai_qa_run, start_run as start_ai_qa_run, stop_run as stop_ai_qa_run
 from starlette.concurrency import run_in_threadpool
 
 # Active WebSocket connections
@@ -506,6 +506,11 @@ async def ai_qa_status(run_id: str):
 async def ai_qa_resume(run_id: str, request: AIQAResumeRequest):
     """Resume a paused run with only the fields explicitly requested by the agent."""
     return resume_ai_qa_run(run_id, request.values)
+
+@app.post("/api/ai-qa/runs/{run_id}/stop")
+async def ai_qa_stop(run_id: str):
+    """Stop a run and preserve its partial report and screenshots."""
+    return stop_ai_qa_run(run_id)
 
 # ─── JMeter Correlation Agent ─────────────────────────────────────
 

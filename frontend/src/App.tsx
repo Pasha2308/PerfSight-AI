@@ -127,7 +127,7 @@ function ScenarioCard() {
 }
 
 function LandingPage() {
-  const [activeTab, setActiveTab] = useState<'test' | 'tools' | 'integrations'>('test');
+  const [activeTab, setActiveTab] = useState<'test' | 'tools' | 'integrations'>(() => new URLSearchParams(window.location.search).has('run') ? 'tools' : 'test');
 
   const STEPS = [
     { icon: <MessageSquare size={16} />, label: 'Describe Scenario' },

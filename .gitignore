@@ -11,3 +11,13 @@ __pycache__/
 .venv/
 backend/.env.local
 *.db
+# Local development, evidence and application preparation
+.env.*
+!.env.example
+node_modules/
+dist/
+tmp/
+output/
+*.log
+*.db-shm
+*.db-wal

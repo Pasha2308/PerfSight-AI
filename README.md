@@ -1,284 +1,161 @@
-<div align="center">
-  
-# 🚀 PerfSight AI 
-**Autonomous Performance & Browser QA Intelligence Platform**
+# PerfSight AI
 
-*Enterprise-grade AI-powered performance testing and autonomous scenario-driven browser QA — From plain English to actionable insights in minutes.*
+A hackathon-born toolkit for performance testing, browser QA and evidence-based reporting, built with FastAPI, React, TypeScript and Playwright.
 
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](https://playwright.dev/)
-[![Groq](https://img.shields.io/badge/Groq-Fast_Inference-F05A28?style=for-the-badge)](https://groq.com/)
-[![Google Vertex AI](https://img.shields.io/badge/Google_Vertex_AI-Gemini_2.5-4285F4?style=for-the-badge&logo=googlecloud)](https://cloud.google.com/vertex-ai)
+PerfSight helps a tester move from a scenario or existing test output to an inspectable result. Coupon validation is one browser-QA use case, not the purpose of the entire platform. This is a local development prototype, not a universal autonomous tester or production-hosted service.
 
-**Multi-Account Key Failover | Frame-Aware Login Gating | Real Browser Automation | 10+ LLM Providers**
+## Features and uses
 
-</div>
+| Area | Use | Boundary |
+| --- | --- | --- |
+| Performance workflow | Describe traffic, generate/refine scripts, run tests and inspect live metrics | Install a real engine. Missing tools can trigger simulation, which is not measured performance. |
+| Analysis and reports | Inspect KPIs, anomalies, comparisons and suggested explanations | Model-generated root-cause suggestions need verification. |
+| AI QA Agent | Execute browser scenarios with screenshots, step history and tester-input pauses | General-site navigation is experimental. Authentication, bot protection and site changes can block it. |
+| Browser QA | Check URLs, browser diagnostics, links and screenshots | Console errors alone do not prove a user flow failed. |
+| Coupon validation | Compare advertised terms with retailer responses and measured savings | Repeat-tested on selected cases across two stores; see [validation scope](docs/validation.md). |
+| JMeter tools | Correlate dynamic values in JMX/HAR and review JMX plans | Review generated extractors and scripts. |
+| Traffic to script | Analyze uploaded traffic and generate a starting script | Remove credentials and personal data before uploading. |
+| Result import | Analyze JTL, k6 JSON and CSV test outputs | Conclusions depend on the quality of imported data. |
+| Integrations / CLI | Trigger workflows and inspect development gates | Prototype interfaces, not a managed CI service. |
 
----
+## Clone or import
 
-## 📋 Table of Contents
-
-- [Overview](#-overview)
-- [Key Capabilities](#-key-capabilities)
-- [Autonomous Browser AI QA Agent](#-autonomous-browser-ai-qa-agent)
-- [Architecture](#-architecture)
-- [Local Setup & Quick Start](#-local-setup--quick-start)
-- [How to Run Tests Locally](#-how-to-run-tests-locally)
-- [LLM Provider Support & Key Failover](#-llm-provider-support--key-failover)
-- [API Reference](#-api-reference)
-- [Tech Stack](#-tech-stack)
-
----
-
-## 💡 Overview
-
-**PerfSight AI** unites enterprise performance engineering with autonomous end-to-end browser QA testing. Driven by LLMs and headless browser automation, it handles two core dimensions of quality assurance:
-
-1. **Autonomous Browser AI QA Agent**: Explores live web applications, verifies workflows and promotion codes (e.g., GrabOn to retailer sites like Levi's, H&M), inspects product/cart flows, handles dynamic modal dialogs, and detects login gates with secure human-in-the-loop pauses.
-2. **Performance Intelligence Pipeline**: Translates natural language requirements into runnable k6 and JMeter load scripts, correlates dynamic parameters, detects anomalies with machine learning, and produces root-cause diagnostics.
-
----
-
-## ✨ Key Capabilities
-
-| Capability | What It Does |
-|---|---|
-| **Autonomous Web Exploration** | Launches Playwright Chromium to navigate complex UI flows, execute search, add items to cart, and test promo codes. |
-| **Multi-Account Key Failover** | Seamlessly rotates through up to 3 Groq API key slots when token-per-day (TPD) or rate limits (HTTP 429) hit. |
-| **Frame-Aware Login Gating** | Recursively scans parent and iframe trees to detect phone/login prompts (e.g. GoKwik KwikPass, Shopify drawers) and safely pauses for tester input (`needs_input`). |
-| **Social Redirect Recovery** | Filters unlabeled mystery links and automatically bounces back if a redirect lands on messaging channels (Telegram, WhatsApp). |
-| **Natural Language to Load Script** | Translates plain English scenarios into fully executable k6 or Apache JMeter scripts. |
-| **Auto-Correlation Engine** | Identifies dynamic session tokens, CSRF tokens, and IDs in JMX/HAR files and injects regex extractors automatically. |
-| **ML Anomaly Detection** | Flags latency spikes, error bursts, and throughput degradation using Isolation Forests and KPI thresholding. |
-
----
-
-## 🌐 Autonomous Browser AI QA Agent
-
-The Browser QA Agent (`backend/browser_agent.py`) executes scenario-driven web journeys with full visual audit trails:
-
-```mermaid
-flowchart TD
-    A["Tester Scenario"] --> B["Start Playwright Session"]
-    B --> C["Observe Page & Extract Controls"]
-    C --> D{"Promotion / Login Modal Present?"}
-    D -- "Dismissible Promo" --> E["Dismiss with Close / Escape"]
-    D -- "Mandatory Login Gate" --> F["Pause: needs_input (Human-in-the-loop)"]
-    D -- "No Gate" --> G["LLM Action Planning (Groq / Gemini)"]
-    G -- "Rate Limit (429 / TPD)" --> H["Failover to Next Groq Key Slot"]
-    H --> G
-    G --> I["Execute Action (Click, Fill, Navigate)"]
-    I --> J["Capture Screenshot & Event Artifact"]
-    J --> K{"Goal Reached / Blocked?"}
-    K -- "Continue" --> C
-    K -- "Complete" --> L["Generate report.json & Audit Proof"]
-```
-
-### Safety & Guardrails Built-In:
-- **Zero Accidental Purchases**: Actions containing keywords like *place order*, *pay now*, *submit payment*, or *accept terms* are blocked by default.
-- **Privacy First**: Passwords, OTPs, telephone numbers, and payment details are scrubbed from screenshots, logs, and report payloads.
-- **Resilient Execution**: Automatically skips duplicate offers and recovers if external retailers return HTTP 403 / Access Denied.
-
----
-
-## 🏗️ Architecture
-
-```text
-PerfSight-AI/
-├── backend/
-│   ├── agents/
-│   │   ├── llm_router.py          # Unified router with Groq 3-key rotation & multi-provider support
-│   │   ├── nl_scenario_parser.py  # Natural language scenario parser
-│   │   ├── script_gen_agent.py    # k6 / JMeter load test generator
-│   │   └── analysis_agent.py      # KPI & anomaly analyzer
-│   ├── browser_agent.py           # Autonomous Playwright Browser AI QA Agent
-│   ├── browser_qa.py              # Health-check & screenshot runner
-│   ├── executors/                 # k6 and JMeter runner engines
-│   ├── ml/                        # ML anomaly detection & correlation
-│   └── main.py                    # FastAPI server exposing REST & Static artifacts
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── AIQAPanel.tsx      # Autonomous Browser QA UI & live screenshot viewer
-│   │   │   ├── ToolsPanel.tsx     # Tools hub (AI QA, Correlator, Traffic)
-│   │   │   └── SettingsDrawer.tsx # Multi-provider model & key configuration
-│   │   └── api.ts                 # Typed backend client
-└── perfsight.db                   # Local SQLite test runs database
-```
-
----
-
-## 🚀 Local Setup & Quick Start
-
-### 1. Prerequisites
-- **Python**: 3.10+ installed
-- **Node.js**: 18+ and `npm` installed
-- **Browser Engine**: Playwright Chromium
-- **Git**
-
-### 2. Clone Repository
-```bash
+```sh
 git clone https://github.com/Pasha2308/PerfSight-AI.git
 cd PerfSight-AI
 ```
 
-### 3. Backend Setup
-1. Create and activate a Python virtual environment:
-   ```bash
-   # Windows (PowerShell)
-   python -m venv .venv
-   .venv\Scripts\Activate.ps1
+Alternatively choose GitHub **Code > Download ZIP**, extract it, and open the folder in VS Code or another editor. No shared developer password, database or private API key is required.
 
-   # Linux / macOS
-   python3 -m venv .venv
-   source .venv/bin/activate
-   ```
+## Local setup
 
-2. Install backend dependencies and Playwright browser:
-   ```bash
-   cd backend
-   pip install -r requirements.txt
-   playwright install chromium
-   ```
+Use **Python 3.11**, **Node.js 22.12+**, npm and Git. The pinned scientific dependencies are not intended for the newest Python versions. Chromium requires an initial download.
 
-3. Configure Environment Variables:
-   Copy `.env.example` to `backend/.env` (or root `.env`):
-   ```bash
-   cp .env.example .env
-   ```
-   Add your primary Groq API key (and optionally backup keys for automatic failover):
-   ```env
-   GROQ_API_KEY=gsk_your_primary_key_here
-   GROQ_API_KEY_2=gsk_your_second_backup_key_here
-   GROQ_API_KEY_3=gsk_your_third_backup_key_here
-   GROQ_MODEL_FAST=openai/gpt-oss-20b
-   ```
+### Backend: Windows PowerShell
 
-4. Start the FastAPI Backend:
-   ```bash
-   uvicorn main:app --reload --port 8000
-   ```
-   The API will be live at `http://127.0.0.1:8000` (docs at `http://127.0.0.1:8000/docs`).
+From the repository root:
 
-### 4. Frontend Setup
-In a new terminal window:
-```bash
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m playwright install chromium
+Copy-Item backend/.env.example backend/.env
+cd backend
+..\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+### Backend: macOS / Linux
+
+```sh
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt
+.venv/bin/python -m playwright install chromium
+cp backend/.env.example backend/.env
+cd backend
+../.venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+If browser system libraries are missing on Linux, run `../.venv/bin/python -m playwright install --with-deps chromium` from `backend` (system package installation may require administrator privileges).
+
+Start the backend from `backend`: SQLite currently uses a relative `perfsight.db` path. Tables are created on startup. Health: <http://127.0.0.1:8000/api/health>. API reference: <http://127.0.0.1:8000/docs>.
+
+### Frontend: second terminal
+
+From the repository root:
+
+```sh
 cd frontend
-npm install
-npm run dev
-```
-Open your browser at `http://localhost:5173`.
-
----
-
-## 🧪 How to Run Tests Locally
-
-### Option A: Via the Web UI (Visual Interactive Mode)
-1. Open `http://localhost:5173` in your browser.
-2. In the sidebar, navigate to **Tools** → **AI QA Agent**.
-3. In the scenario box, enter your test prompt, for example:
-   > *Open this target website  Follow its Levi’s retailer link and inspect the product/cart flow. If a login/signup or mobile-number prompt appears, pause and ask the tester for the required sign-in input. Do not enter personal information or OTPs automatically; do not order or pay. Capture screenshots and report exactly what is verified.*
-4. Select provider **Groq** (or your preferred LLM) and click **Start AI QA Run**.
-5. Watch live progress: the agent streams step-by-step actions, screenshots, and key failovers in real time. If a login prompt is encountered, enter the requested input in the UI to resume.
-
----
-
-### Option B: Via Python Script (Headless Automated Execution)
-You can trigger an automated test directly using Python without starting the frontend:
-
-```python
-import sys
-import time
-from pathlib import Path
-
-# Add backend directory to path
-sys.path.insert(0, "./backend")
-from browser_agent import start_run, get_run
-
-scenario = (
-    "Open this GrabOn offer detail https://www.grabon.in/coupon-codes/236192/ "
-    "Follow its Levi’s retailer link and inspect the product/cart flow. "
-    "If a login/signup or mobile-number prompt appears, pause and ask the tester for the required sign-in input. "
-    "Do not enter personal information or OTPs automatically; do not order or pay. "
-    "Capture screenshots and report exactly what is verified."
-)
-
-# Start run with 3-key Groq rotation
-run_meta = start_run(
-    scenario=scenario,
-    provider="groq",
-    api_key="", # Automatically picks up GROQ_API_KEY, GROQ_API_KEY_2, GROQ_API_KEY_3
-    model="openai/gpt-oss-20b"
-)
-
-run_id = run_meta["run_id"]
-print(f"Test Run started: {run_id}")
-
-while True:
-    report = get_run(run_id)
-    status = report.get("status")
-    print(f"Status: {status} | Events recorded: {len(report.get('events', []))}")
-    if status in {"completed", "failed", "needs_input", "input_timeout"}:
-        print("Final Result / Input Request:", report.get("result") or report.get("input_request"))
-        break
-    time.sleep(3)
+npm ci
+npm run dev -- --host 127.0.0.1
 ```
 
-Saved artifacts and screenshots will be available in:
+Open <http://127.0.0.1:5173> and register your own local account. Developer accounts and saved runs are not included. The frontend currently calls `http://localhost:8000`, so run both processes on the same computer. Other ports/remote deployment require updating the client URL and backend CORS origins.
+
+## Using each workflow
+
+### Basic browser checks
+
+Open **JMeter Tools & Import > Browser QA**, enter a URL you are authorized to test and inspect the output. No model key is needed. This is a simple first installation check.
+
+### General AI QA
+
+Open **JMeter Tools & Import > AI QA Agent** and configure your own provider/key/model in **AI Settings**. Choose a model available to your provider account. Use a bounded scenario with an actual target URL, for example:
+
+> Open my test application's product listing. Open one product and verify its name and price. Add it to the cart and verify quantity. Capture evidence and stop. If sign-in is required, pause for the tester. Do not purchase anything.
+
+Observe the steps and screenshots. Supply required input through the run's input form or quit. Never put passwords or OTPs into the scenario. General AI QA is experimental; successful clicks do not establish that every assertion passed.
+
+### Coupon transactions
+
+In AI QA Agent, choose **Two-store coupon test**, **Beardo coupons** or **mCaffeine coupons**. Recognized supported-store transactions need no model key. They follow source > retailer > product > fresh cart > coupon response > measured savings > checkout > report. Other scenarios may use the general model planner.
+
+Sites can change and tester phone/OTP input may be required. The demonstrated stopping point is **checkout delivery-address entry**, not payment readiness. Do not enter an address, register, order or pay for this example. The report provides CSV, HTML, a factual observation-based summary and a ZIP of linked evidence when generated. See [exact tested scope](docs/validation.md).
+
+### Performance tests
+
+Choose **New Performance Test**, configure an authorized target, describe traffic and duration, inspect the generated script, and run. Install k6 on PATH for real k6 runs, or Java and Apache JMeter for JMeter (`JMETER_PATH` can point to the executable). Check engine availability and backend output: if `SimulationExecutor` is used, metrics are demo data, not performance measurements. Never load-test a third-party retailer without authorization.
+
+The analysis view provides KPIs, anomalies, report/chat and comparisons. Verify model suggestions against actual metrics before acting. The latest repeated live validation focused on browser transactions; inherited load/integration features have not all been requalified as a release.
+
+### Tools and imports
+
+Under **JMeter Tools & Import**, select JMeter Correlator, JMX Optimizer, Traffic to Script, or Import Results. Upload a redacted JMX/HAR, traffic file, JTL, k6 JSON or CSV as appropriate. Inspect generated scripts and recommendations before use. CI/CD and observability panels expose prototype integration workflows; `backend/cli.py` provides an additional command-line entry point.
+
+## Configuration and storage
+
+Copy `backend/.env.example` and fill only the provider settings you use. General planning, script generation and AI analysis need provider access. Supported coupon mode and basic browser checks do not. UI settings are stored locally; do not share your keys. Model identifiers in code are examples, not guaranteed current provider availability.
+
+- `backend/perfsight.db`: local accounts and performance records.
+- `backend/artifacts/ai-qa/<run-id>/`: browser reports, screenshots and exports.
+- `backend/artifacts/browser-qa/`: basic browser evidence.
+- Environments, databases, generated evidence and personal application drafts are excluded from Git.
+- Localhost links only work on your computer. Share an exported ZIP or separately host reviewed, redacted evidence.
+
+Run locally. Some execution/artifact endpoints are not protected for a public multi-user deployment; the sign-in screen is not a complete production security boundary.
+
+## Code map
+
 ```text
-backend/artifacts/ai-qa/<run-id>/
-├── report.json
-├── step-000.png
-├── step-001.png
-└── ...
+backend/main.py                 API routes and startup
+backend/agents/                 Model routing, scenario/script generation, analysis
+backend/executors/              Load engines and simulation fallback
+backend/ml/                     KPI, anomaly and correlation helpers
+backend/browser_qa.py           Basic URL/browser checks
+backend/browser_agent.py        Browser lifecycle, planner, input pauses, evidence
+backend/coupon_store_runner.py  Bounded retailer transactions
+backend/coupon_inventory.py     Offer discovery and identity
+backend/coupon_validation.py    Browser controls and coupon observations
+backend/qa_workflow.py          Stages, terms and verification state
+backend/coupon_audit.py         Audit classification
+backend/coupon_report.py        Structured summary, CSV and HTML
+backend/coupon_bundle.py        Portable evidence exports
+backend/coupon_release_check.py Independent-run checks and packaging
+backend/cli.py / mcp_server.py  Integration entry points
+frontend/src/App.tsx            App shell and performance workflow
+frontend/src/components/       QA, reports, traffic and integration panels
+demo_generator/                Optional demo assets, not the QA engine
 ```
 
----
+## Development checks
 
-## 🤖 LLM Provider Support & Key Failover
+From `backend`, with your virtual environment active:
 
-PerfSight AI features a unified Multi-LLM Router (`backend/agents/llm_router.py`) supporting:
-
-| Provider | Model ID | Capabilities | Failover Support |
-|---|---|---|---|
-| **Groq** *(Recommended for QA)* | `openai/gpt-oss-20b`, `llama-3.3-70b-versatile` | Ultra-fast inference | **3-Key Automatic Rotation** |
-| **Google Gemini** | `gemini-2.5-flash`, `gemini-2.5-pro` | Multimodal & reasoning | Supported |
-| **OpenAI** | `gpt-4o`, `gpt-4o-mini` | High accuracy | Supported |
-| **Anthropic** | `claude-3.5-sonnet` | Complex logic | Supported |
-| **Ollama** | Local models (e.g. `llama3`) | Completely free & local | Supported |
-
-### Multi-Account Groq Key Rotation
-To avoid hitches during long QA workflows, populate the following in your environment:
-```env
-GROQ_API_KEY=gsk_key_account_1
-GROQ_API_KEY_2=gsk_key_account_2
-GROQ_API_KEY_3=gsk_key_account_3
+```sh
+python -m unittest test_coupon_validation test_browser_agent_reliability test_coupon_inventory test_coupon_audit test_coupon_batch test_coupon_store_runner test_coupon_report test_coupon_release_check
 ```
-If Account 1 encounters a rate limit (HTTP 429) or token exhaustion, the planner immediately falls back to Account 2, then Account 3, logging the event in the audit trail without disrupting test execution.
 
----
+Some fixtures launch local Chromium. Fixtures do not prove live retailer coverage. Older integration scripts can require a running backend, seeded demo accounts, model access or installed load tools; do not treat them as isolated tests.
 
-## 📡 API Reference
+From `frontend`, run `npm run build`. To package and check two completed local supported-store batches, from `backend` run:
 
-- `POST /api/ai-qa/runs`: Start an autonomous browser QA run with a given scenario.
-- `GET /api/ai-qa/runs/{run_id}`: Fetch live status, step history, and screenshot links.
-- `POST /api/ai-qa/runs/{run_id}/resume`: Resume a run that paused for tester input (`needs_input`).
-- `GET /api/ai-qa/artifacts/{run_id}/{image_name}`: Serve recorded screenshot proof images.
-- `POST /api/tests/start-nl`: Trigger end-to-end load testing from a natural language prompt.
-- `POST /api/tools/correlate-jmx`: Auto-correlate dynamic parameters in JMeter JMX scripts.
+```sh
+python coupon_release_check.py FIRST_RUN_ID SECOND_RUN_ID
+```
 
----
+The checker requires independent runs and source/cart/response/checkout evidence; a completed label alone is insufficient.
 
-## 🛠️ Tech Stack
+See [contributing and troubleshooting](docs/contributing.md). Existing Docker and startup/demo scripts are retained development material; manual setup above is the recommended path. Docker images are not release-qualified.
 
-- **Backend:** FastAPI, Python 3.11, Playwright, HTTPX, Pydantic, SQLite
-- **Frontend:** React 18, TypeScript, Vite, TailwindCSS, Monaco Editor, Lucide Icons
-- **Engines:** k6, Apache JMeter, Playwright Chromium
-- **Intelligence:** Groq (GPT-OSS-20B), Google Gemini 2.5, OpenAI, Anthropic
+## Origin and licensing
 
----
-
-## 📄 License
-MIT License. Built for autonomous testing and performance intelligence.
+Originally a hackathon performance-testing project, later extended with browser QA and evidence-driven validation. AI coding assistance was used. Time savings have not been benchmarked. No standalone license file is included; do not infer an MIT license from earlier README wording. Licensing needs an explicit owner decision.
