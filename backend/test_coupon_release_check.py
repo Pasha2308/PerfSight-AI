@@ -28,4 +28,3 @@ class ReleaseEvidenceTests(unittest.TestCase):
             self.assertFalse(result['passed'])
             self.assertTrue(any('required workflow evidence missing' in error for error in result['errors']))
             self.assertTrue(any('missing screenshot for checkout_verified' in error for error in result['errors']))
-

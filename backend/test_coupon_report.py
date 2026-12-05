@@ -55,4 +55,3 @@ class EvidenceReportTests(unittest.TestCase):
         self.assertIn('&lt;script&gt;',html_report(report,summary))
         row=list(csv.reader(io.StringIO(csv_text(summary).lstrip('\ufeff'))))[1]
         self.assertTrue(row[3].startswith("'="))
-

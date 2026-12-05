@@ -116,4 +116,3 @@ class SupportedStoreTests(unittest.TestCase):
                 self.assertTrue(row['offer']['checkout']['coupon_present'])
                 self.assertEqual(row['offer']['verdict']['status'],'works_as_advertised')
             self.assertTrue((Path(folder)/'report.html').exists())
-
