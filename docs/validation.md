@@ -15,6 +15,20 @@ Local run IDs: `66a18c63-2b42-4664-9619-cac882eeb676` and `dc3ae507-2bed-45e2-9c
 
 These are historical observations, not promises about offers today. An accurately observed rejection is a useful QA result, not a working discount.
 
+## Additional merchant observations, 6 December 2026 (India time)
+
+Assisted tests using PerfSight's browser controls and private screenshot capture recorded the following additional coupon responses. The source terms were frozen before the merchant tests. GrabOn referral/detail pages subsequently returned rate limits, so these visits went directly to the merchants; they are not proof of a completed referral path.
+
+| Code | Tested product / basket before coupon | Observed coupon saving | Hosted checkout total |
+| --- | --- | --- | --- |
+| BD100 | Beardo Don Power Trimmer, Rs 899 | Rs 100 | Rs 799 |
+| COFFEE | mCaffeine Green Tea & 15% Vitamin C Face Serum, Rs 699 | Rs 104.85 (15%) | Rs 594.15 |
+| FIEN30 | mCaffeine Fien Fierce Perfume 100 ml, Rs 899 | Rs 269.70 (30%) | Rs 629.30 |
+
+All three stopped at mobile verification without submitting personal input. Their product mappings are available for explicit eligible-coupon scenarios, but full source-to-payment repeatability is not established. An "up to 20%" source claim does not guarantee 20% on the tested serum, and the actual Fien saving must not be replaced by the source percentage in the report.
+
+The four-product BUY1299 attempt encountered a retailer Cloudflare human-verification page before a stable four-product cart could be verified. This is an access blocker, not a coupon rejection. No security challenge was bypassed. These observations do not complete the ten-offer application audit.
+
 ## Reporting
 
 Advertised terms, retailer acceptance/rejection, measured coupon savings, execution blockers and unverified benefits are separate fields. Coupon savings are kept separate from MRP markdowns and other promotions. The summary is assembled from structured observations rather than unconstrained model prose. Missing mandatory evidence prevents verified status.

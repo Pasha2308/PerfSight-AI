@@ -14,6 +14,38 @@ SOURCE='https://www.grabon.in/themancompany-coupons/'
 
 
 class SupportedStoreTests(unittest.TestCase):
+    def test_source_retries_one_ignored_initial_click_and_never_closes_open_terms(self):
+        with sync_playwright() as p:
+            browser=p.chromium.launch()
+            page=browser.new_page()
+            page.set_content('''<div class="gc-box"><span data-code="COFFEE">COFFEE</span><button aria-label="Show Details" onclick="window.clicks=(window.clicks||0)+1;if(window.clicks>1){this.dataset.contentState='open';this.nextElementSibling.style.display='block'}">Show Details</button><div class="cpn-det-v2" style="display:none">Serum terms</div></div>''')
+            self.assertIn('Serum terms',source_card(page,'COFFEE').inner_text())
+            self.assertEqual(page.evaluate('window.clicks'),2)
+            source_card(page,'COFFEE')
+            self.assertEqual(page.evaluate('window.clicks'),2)
+            browser.close()
+
+    def test_source_expansion_failure_keeps_offer_identity_without_claiming_fresh_terms(self):
+        from unittest.mock import Mock
+        original=Browser.new_page
+        def local_page(browser,*args,**kwargs):
+            page=original(browser,*args,**kwargs)
+            page.route('**/*',lambda route:route.fulfill(content_type='text/html',body='<h1>Source fixture</h1>'))
+            return page
+        row={'code':'GET10','claim':'Ten percent off','position':4,'distinct_position':3,'duplicate':False}
+        card=Mock();card.inner_text.return_value='10% off. All users.'
+        with tempfile.TemporaryDirectory() as folder:
+            run=browser_agent.AgentRun('identity-fixture','Test 1 eligible coupon GET10 on '+SOURCE,'fixture','fixture','',report_path=Path(folder)/'report.json')
+            with patch.object(Browser,'new_page',local_page),patch('coupon_store_runner.collect_inventory',return_value=[row]),patch('coupon_store_runner.source_card',side_effect=[card,ValueError('Expansion remained closed')]):
+                run_supported(run,[SOURCE])
+            self.assertEqual(run.status,'blocked')
+            offer=run.offer_results[0]['offer']
+            self.assertEqual(offer['coupon_code'],'GET10')
+            self.assertEqual(offer['source_position'],4)
+            self.assertEqual(offer['source_capture_status'],'not_yet_captured')
+            self.assertNotIn('source_captured_at',offer)
+            self.assertFalse(run.offer_results[0]['verification'].get('coupon_result_observed'))
+
     def test_missing_required_screenshot_cannot_be_marked_verified(self):
         run=browser_agent.AgentRun('missing','Check coupons','fixture','fixture','')
         def failed_capture(*args,**kwargs):run.events.append({'action':'source_offer_captured','screenshot':None})

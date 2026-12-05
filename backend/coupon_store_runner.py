@@ -7,7 +7,7 @@ An unsupported control stops that offer instead of inventing a next click.
 import re
 from decimal import Decimal
 from urllib.parse import urlparse,urljoin
-from playwright.sync_api import sync_playwright,Error as BrowserError
+from playwright.sync_api import sync_playwright,Error as BrowserError,TimeoutError as BrowserTimeout
 from coupon_inventory import collect_inventory
 from coupon_validation import _reachable,submit_coupon,visible_coupon_messages,applied_coupon_savings,shadow_cart_text,classify_coupon_response,add_beardo_product
 from qa_workflow import build_plan,parse_terms,expected_discount
@@ -24,14 +24,19 @@ PROFILES={
         'host':'mcaffeine.com',
         'product':'https://www.mcaffeine.com/products/damage-repair-shampoo-bond-strengthening-250ml',
         'adapter':'native_cart_hosted_checkout_v1',
-        'codes':{'NEW20','GET20'},
+        'codes':{'NEW20','GET20','COFFEE','FIEN30'},
+        'products':{
+            'COFFEE':'https://www.mcaffeine.com/products/green-tea-15-vitamin-c-face-serum-for-glowing-skin-reduces-dark-spots-30-ml',
+            'FIEN30':'https://www.mcaffeine.com/products/fierce-perfume-for-men-citrusy-scent-100ml',
+        },
     },
     'https://www.grabon.in/beardo-coupons/':{
         'host':'beardo.in','adapter':'cartx_hosted_checkout_v1',
-        'codes':{'BEARD10','BEARDO10'},
+        'codes':{'BEARD10','BEARDO10','BD100'},
         'products':{'BEARD10':'https://beardo.in/products/beardo-de-tan-har-roz-kit-new',
-                    'BEARDO10':'https://beardo.in/products/beardo-whisky-smoke-perfume-edp'},
-        'quantities':{'BEARD10':2,'BEARDO10':1},
+                    'BEARDO10':'https://beardo.in/products/beardo-whisky-smoke-perfume-edp',
+                    'BD100':'https://beardo.in/products/beardo-don-trimmer'},
+        'quantities':{'BEARD10':2,'BEARDO10':1,'BD100':1},
     },
 }
 
@@ -74,9 +79,20 @@ def source_card(page,code):
     eligible=[cards.nth(i) for i in range(cards.count()) if not cards.nth(i).evaluate("el=>!!el.closest('.suggested-coupons-boxes')")]
     if not eligible:raise ValueError('The selected source coupon is absent or only shown as another merchant advertisement.')
     card=eligible[0]
+    panel=card.locator('.cpn-det-v2')
+    if panel.is_visible():return card
     details=card.locator('button[aria-label^="Show Details"]:visible')
-    if details.count() and details.first.get_attribute('data-content-state')!='open':details.first.click(timeout=5000)
-    card.locator('.cpn-det-v2').wait_for(state='visible',timeout=5000)
+    details.first.wait_for(state='visible',timeout=5000)
+    if details.first.get_attribute('data-content-state')!='open':details.first.click(timeout=5000)
+    try:
+        panel.wait_for(state='visible',timeout=3000)
+    except BrowserTimeout:
+        # DOMContentLoaded can precede the site's event-handler initialization.
+        # Reobserve after load; never toggle a panel which has since opened.
+        page.wait_for_load_state('load',timeout=10000)
+        if not panel.is_visible() and details.first.get_attribute('data-content-state')!='open':
+            details.first.click(timeout=5000)
+        panel.wait_for(state='visible',timeout=5000)
     return card
 
 
@@ -205,12 +221,20 @@ def run_supported(run,stores):
                     run.result=''
                     run.error=''
                     page=browser.new_page(viewport={'width':1440,'height':1000})
+                    # Preserve requested identity even if navigation/expansion fails.
+                    # Previously captured terms are identified as inventory evidence;
+                    # they do not establish a fresh transaction or merchant verdict.
+                    run.offer_evidence.update(source_url=source,merchant_name=row.get('merchant') or profile['host'],
+                        coupon_code=row['code'],offer_type='code',advertised_claim=row['claim'],
+                        source_position=row['position'],distinct_position=row['distinct_position'],
+                        inventory_terms=row.get('expanded_terms',''),source_capture_status='not_yet_captured',
+                        store_adapter=profile['adapter'])
                     try:
                         page.goto(source,wait_until='domcontentloaded',timeout=30000)
                         card=source_card(page,row['code'])
                         current_position=card.evaluate("el=>[...document.querySelectorAll('.gc-box')].indexOf(el)+1")
                         current_claim=card.locator('.title').inner_text()
-                        run.offer_evidence.update(source_url=source,merchant_name=row.get('merchant') or profile['host'],coupon_code=row['code'],offer_type='code',advertised_claim=current_claim,advertised_terms=card.inner_text(),source_position=current_position,distinct_position=row['distinct_position'],source_captured_at=agent._now(),store_adapter=profile['adapter'])
+                        run.offer_evidence.update(source_url=source,merchant_name=row.get('merchant') or profile['host'],coupon_code=row['code'],offer_type='code',advertised_claim=current_claim,advertised_terms=card.inner_text(),source_position=current_position,distinct_position=row['distinct_position'],source_captured_at=agent._now(),source_capture_status='captured',store_adapter=profile['adapter'])
                         run.verification['coupon_extracted']=True
                         record_evidence(run,'Captured this exact source coupon and its expanded terms.',page,'source_offer_captured')
                         if row['code'].upper() not in profile['codes']:raise ValueError('No product/category contract has been qualified for this requested coupon. This is not a coupon rejection.')
